@@ -20,10 +20,14 @@
   #nuSplash .nu-logo{width:auto;height:auto;min-height:104px;display:flex;align-items:center;justify-content:center;animation:nuDenyut 2.2s ease-in-out infinite;}
   #nuSplash .nu-logo img{width:auto;height:auto;max-width:min(190px,56vw);max-height:130px;object-fit:contain;display:none;filter:drop-shadow(0 8px 22px rgba(0,0,0,.35));}
   #nuSplash .nu-mono{font-size:46px;font-weight:800;color:#fff;letter-spacing:1px;}
-  #nuSplash .nu-sapa{margin-top:26px;font-size:clamp(26px,6vw,38px);font-weight:700;letter-spacing:.3px;}
-  #nuSplash .nu-app{margin-top:6px;font-size:clamp(14px,3.6vw,18px);line-height:1.5;opacity:.92;}
+  #nuSplash .nu-arab{margin-top:22px;font-family:'Amiri','Scheherazade New','Traditional Arabic','Noto Naskh Arabic',serif;font-size:clamp(22px,5.4vw,32px);line-height:1.5;color:#e3c25a;direction:rtl;text-shadow:0 2px 12px rgba(0,0,0,.3);}
+  #nuSplash .nu-sapa{margin-top:2px;font-size:clamp(17px,4.6vw,26px);font-weight:700;letter-spacing:.2px;line-height:1.35;}
+  #nuSplash .nu-ahlan{margin-top:14px;font-size:clamp(14px,3.8vw,18px);font-style:italic;opacity:.95;}
+  #nuSplash .nu-app{margin-top:4px;font-size:clamp(14px,3.6vw,18px);line-height:1.5;opacity:.92;}
+  #nuSplash .nu-hikmah{margin-top:20px;max-width:min(440px,86vw);min-height:42px;font-size:12.5px;line-height:1.55;opacity:.8;font-style:italic;transition:opacity .45s ease;}
+  #nuSplash .nu-hikmah.nu-redup{opacity:0;}
   #nuSplash .nu-app b{display:inline-block;margin-top:2px;font-size:clamp(18px,4.6vw,24px);color:#e3c25a;letter-spacing:.4px;}
-  #nuSplash .nu-bar{width:min(320px,76vw);height:8px;margin-top:30px;border-radius:99px;background:rgba(255,255,255,.18);overflow:hidden;}
+  #nuSplash .nu-bar{width:min(320px,76vw);height:8px;margin-top:22px;border-radius:99px;background:rgba(255,255,255,.18);overflow:hidden;}
   #nuSplash .nu-bar i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#c9a227,#f0d77a);transition:width .25s ease-out;}
   #nuSplash .nu-pct{margin-top:12px;font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;}
   #nuSplash .nu-info{margin-top:2px;font-size:13px;opacity:.75;min-height:18px;}
@@ -44,11 +48,14 @@
       <img id="nuSplashLogo" alt="Logo NU">
       <div class="nu-mono" id="nuSplashMono">NU</div>
     </div>
-    <div class="nu-sapa">Selamat Datang</div>
-    <div class="nu-app">di Sistem Administrasi<br><b>NU Baleharjo</b></div>
+    <div class="nu-arab" lang="ar">السلام عليكم ورحمة الله وبركاته</div>
+    <div class="nu-sapa">Assalamu'alaikum Warahmatullahi Wabarakatuh</div>
+    <div class="nu-ahlan">Ahlan wa Sahlan, Sedulur Nahdliyin</div>
+    <div class="nu-app">Selamat datang di Sistem Administrasi<br><b>NU Baleharjo</b></div>
+    <div class="nu-hikmah" id="nuSplashHikmah"></div>
     <div class="nu-bar"><i id="nuSplashBar"></i></div>
     <div class="nu-pct"><span id="nuSplashPct">0</span>%</div>
-    <div class="nu-info" id="nuSplashInfo">Menghubungkan ke server...</div>
+    <div class="nu-info" id="nuSplashInfo">Bismillah, menghubungkan ke server...</div>
     <a class="nu-buka" id="nuBukaLangsung" href="#">Tidak terbuka? Klik di sini</a>
     <div class="nu-tag">Merawat Jagat Membangun Peradaban</div>
   </div>
@@ -121,11 +128,32 @@
   // ================= SPLASH =================
   function tulis(p) {
     elPct.textContent = p; elBar.style.width = p + '%';
-    elInfo.textContent = p >= 100 ? 'Selesai' : p < 30 ? 'Menghubungkan ke server...' : p < 70 ? 'Memuat data...' : 'Menyiapkan tampilan...';
+    elInfo.textContent = p >= 100 ? 'Alhamdulillah, siap' : p < 30 ? 'Bismillah, menghubungkan ke server...' : p < 70 ? 'Memuat data khidmat...' : 'Menyiapkan tampilan...';
   }
+
+  // Mutiara hikmah ala Nahdliyin — berganti tiap beberapa detik selama memuat
+  var HIKMAH = [
+    "Hubbul wathan minal iman — cinta tanah air adalah bagian dari iman.",
+    "Al-muhafazhatu 'alal qadimish shalih wal akhdzu bil jadidil ashlah — merawat tradisi yang baik, mengambil hal baru yang lebih baik.",
+    "Tawassuth, tawazun, tasamuh, i'tidal — moderat, seimbang, toleran, dan tegak lurus.",
+    "Mari berkhidmat untuk umat, bangsa, dan kemaslahatan bersama.",
+    "Ukhuwah nahdliyah, ukhuwah wathaniyah, ukhuwah basyariyah.",
+    "Sebaik-baik manusia adalah yang paling bermanfaat bagi sesamanya."
+  ];
+  var elHikmah = document.getElementById('nuSplashHikmah'), idxHikmah = Math.floor(Math.random() * HIKMAH.length);
+  function tampilHikmah() {
+    if (!elHikmah || selesai) return;
+    elHikmah.classList.add('nu-redup');
+    setTimeout(function () {
+      elHikmah.textContent = HIKMAH[idxHikmah % HIKMAH.length]; idxHikmah++;
+      elHikmah.classList.remove('nu-redup');
+    }, 450);
+  }
+  elHikmah.textContent = HIKMAH[idxHikmah % HIKMAH.length]; idxHikmah++;
+  var timerHikmah = setInterval(tampilHikmah, 4500);
   function tutup() {
     if (selesai) return;
-    selesai = true; clearInterval(timer);
+    selesai = true; clearInterval(timer); clearInterval(timerHikmah);
     tulis(100);
     splash.classList.add('nu-hide');
     setTimeout(function () { if (splash.parentNode) splash.parentNode.removeChild(splash); }, 700);
