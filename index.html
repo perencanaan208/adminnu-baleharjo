@@ -38,7 +38,6 @@
   @keyframes nuDenyut{0%,100%{transform:scale(1)}50%{transform:scale(1.045)}}
   @media (prefers-reduced-motion:reduce){#nuSplash .nu-logo{animation:none;}}
 
-  #nuSplash .nu-buka{margin-top:18px;font-size:13px;color:#f0d77a;text-decoration:underline;display:none;}
 </style>
 </head>
 <body>
@@ -59,7 +58,6 @@
     <div class="nu-bar"><i id="nuSplashBar"></i></div>
     <div class="nu-pct"><span id="nuSplashPct">0</span>%</div>
     <div class="nu-info" id="nuSplashInfo">Bismillah, menghubungkan ke server...</div>
-    <a class="nu-buka" id="nuBukaLangsung" href="#">Tidak terbuka? Klik di sini</a>
     <div class="nu-tag">Merawat Jagat Membangun Peradaban</div>
   </div>
 
@@ -71,11 +69,10 @@
   var splash = document.getElementById('nuSplash');
   var elPct = document.getElementById('nuSplashPct'), elBar = document.getElementById('nuSplashBar'),
       elInfo = document.getElementById('nuSplashInfo'), elLogo = document.getElementById('nuSplashLogo'),
-      elMono = document.getElementById('nuSplashMono'), elBuka = document.getElementById('nuBukaLangsung');
+      elMono = document.getElementById('nuSplashMono');
   var MIN_TAMPIL = 800, TUNGGU_SINYAL = 25000, MAKS_TUNGGU = 90000, KUNCI_LOGO = 'nuSplashLogoNU';
   var lastTampil = 0, mulai = Date.now(), target = 0, tampil = 0, iframeMuat = false, waktuIframe = 0, siap = false, selesai = false;
 
-  elBuka.href = GAS_WEB_APP_URL;
   frame.addEventListener('load', function () { if (!iframeMuat) { iframeMuat = true; waktuIframe = Date.now(); } });
   frame.src = GAS_WEB_APP_URL;
 
@@ -167,7 +164,6 @@
     if (selesai) return;
     var lama = Date.now() - mulai;
     if (iframeMuat && !siap && Date.now() - waktuIframe > TUNGGU_SINYAL) siap = true; // aplikasi versi lama tanpa sinyal
-    if (lama > 12000 && !siap) elBuka.style.display = 'inline';
     if (siap) target = 100;
     else if (iframeMuat) target = Math.min(94, Math.max(target, 70) + 0.2);
     else target = Math.min(88, target + (88 - target) * 0.012 + 0.08);   // merayap pelan, tidak berhenti di tengah
