@@ -10,6 +10,9 @@
 <link rel="apple-touch-icon" id="appTouchIconLink" href="">
 <link rel="manifest" id="appManifestLink" href="">
 <meta name="theme-color" content="#0f3d24">
+<link rel="preconnect" href="https://script.google.com">
+<link rel="preconnect" href="https://script.googleusercontent.com">
+<link rel="dns-prefetch" href="https://cdnjs.cloudflare.com">
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
   html, body { height: 100%; width: 100%; overflow: hidden; background: #0f3d24; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; }
@@ -62,24 +65,25 @@
 
 <script>
   var GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbwSK9pZh5H18yFqpsTmY29GqoUIeE1HcRUzuVKt8o8OVfIyflLz8AT6jaWZ2bHWp-bUFQ/exec";
-  var TIMEOUT_MS = 12000; // jika iframe belum mulai terhubung dalam 12 detik, muat ulang otomatis
+  var COBA_ULANG_MS = 35000; // jika aplikasi belum menunjukkan tanda hidup dalam 35 detik, muat ulang iframe-nya saja (halaman & progres tidak diulang)
 
   var frame = document.getElementById('app-frame');
   var splash = document.getElementById('nuSplash');
   var elPct = document.getElementById('nuSplashPct'), elBar = document.getElementById('nuSplashBar'),
       elInfo = document.getElementById('nuSplashInfo'), elLogo = document.getElementById('nuSplashLogo'),
       elMono = document.getElementById('nuSplashMono'), elBuka = document.getElementById('nuBukaLangsung');
-  var MIN_TAMPIL = 800, TUNGGU_SINYAL = 20000, MAKS_TUNGGU = 45000, KUNCI_LOGO = 'nuSplashLogoNU';
-  var mulai = Date.now(), target = 0, tampil = 0, iframeMuat = false, waktuIframe = 0, siap = false, selesai = false;
+  var MIN_TAMPIL = 800, TUNGGU_SINYAL = 25000, MAKS_TUNGGU = 90000, KUNCI_LOGO = 'nuSplashLogoNU';
+  var lastTampil = 0, mulai = Date.now(), target = 0, tampil = 0, iframeMuat = false, waktuIframe = 0, siap = false, selesai = false;
 
   elBuka.href = GAS_WEB_APP_URL;
   frame.addEventListener('load', function () { if (!iframeMuat) { iframeMuat = true; waktuIframe = Date.now(); } });
   frame.src = GAS_WEB_APP_URL;
 
-  // Muat ulang otomatis bila iframe tak kunjung terhubung
+  // Bila aplikasi tak kunjung hidup: coba lagi hanya iframe-nya (sekali), tanpa memuat ulang halaman sehingga progres tidak kembali ke awal
+  var sudahCobaUlang = false;
   setTimeout(function () {
-    if (!iframeMuat) { elInfo.textContent = 'Menghubungkan ulang...'; setTimeout(function () { window.location.reload(); }, 600); }
-  }, TIMEOUT_MS);
+    if (!iframeMuat && !siap && !sudahCobaUlang) { sudahCobaUlang = true; elInfo.textContent = 'Menghubungkan ulang...'; frame.src = GAS_WEB_APP_URL; }
+  }, COBA_ULANG_MS);
 
   // ================= IKON / LOGO =================
   function setIkon(url) {
@@ -119,6 +123,7 @@
   window.addEventListener('message', function (e) {
     var d = e && e.data;
     if (d === 'nu-app-ready') siap = true;
+    else if (d && typeof d === 'object' && d.nu === 'mulai') { if (!iframeMuat) { iframeMuat = true; waktuIframe = Date.now(); } }
     else if (d && typeof d === 'object' && d.nu === 'logo' && typeof d.src === 'string' && /^(data:image\/|https:\/\/)/.test(d.src)) {
       setLogoNU(d.src);
       try { localStorage.setItem(KUNCI_LOGO, d.src); } catch (x) {}
@@ -164,10 +169,11 @@
     if (iframeMuat && !siap && Date.now() - waktuIframe > TUNGGU_SINYAL) siap = true; // aplikasi versi lama tanpa sinyal
     if (lama > 12000 && !siap) elBuka.style.display = 'inline';
     if (siap) target = 100;
-    else if (iframeMuat) target = Math.min(95, Math.max(target, 70) + 0.25);
-    else target = Math.min(68, target + (68 - target) * 0.03 + 0.15);
+    else if (iframeMuat) target = Math.min(94, Math.max(target, 70) + 0.2);
+    else target = Math.min(88, target + (88 - target) * 0.012 + 0.08);   // merayap pelan, tidak berhenti di tengah
     tampil += (target - tampil) * (siap ? 0.45 : 0.2);
     if (target - tampil < 0.5) tampil = target;
+    if (tampil < lastTampil) tampil = lastTampil; lastTampil = tampil;   // jangan pernah mundur
     tulis(Math.floor(tampil));
     if (siap && tampil >= 99.5 && lama >= MIN_TAMPIL) tutup();
     else if (lama > MAKS_TUNGGU) tutup();
