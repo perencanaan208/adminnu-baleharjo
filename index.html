@@ -9488,6 +9488,7 @@ function _bungkusLaporanCetak(judul, periode, bodyHtml, ttdHtml) {
 const _NU_TOOLBAR_CETAK = `<style>.nu-tb-cetak{position:fixed;top:10px;right:16px;left:auto;bottom:auto;width:auto;max-width:none;margin:0;padding:0;background:transparent;box-shadow:none;z-index:2147483000;display:flex;gap:8px;font-family:Arial,Helvetica,sans-serif;}.nu-tb-cetak button{border:0;border-radius:8px;padding:9px 16px;font-size:13px;font-weight:700;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.3);font-family:inherit;}.nu-tb-cetak .nu-tb-p{background:#14532d;color:#fff;}.nu-tb-cetak .nu-tb-t{background:#fff;color:#7b1d1d;}@media print{.nu-tb-cetak{display:none !important;}}</style><div class="nu-tb-cetak"><button type="button" class="nu-tb-p" onclick="window.print()">&#128424; Cetak / Simpan PDF</button><button type="button" class="nu-tb-t" onclick="try{if(window.opener)window.opener.focus();}catch(e){}window.close();">&#10005; Tutup</button></div>`;
 
 function _bukaJendelaCetak(bodyKontenHtml, judulTab, jendelaSudahDibuka, landscape) {
+  bodyKontenHtml = String(bodyKontenHtml).replace(/sz=w\d+/g, 'sz=w1600'); // foto tajam saat dicetak
   const w = jendelaSudahDibuka || window.open('', '_blank');
   if (!w) { showToast('Tab cetak diblokir browser. Izinkan pop-up untuk situs ini lalu coba lagi.', 'error'); return; }
   const html = `<!DOCTYPE html>
@@ -10046,7 +10047,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (this.files.length > sisaSlot) showToast(`Maksimal 4 foto. ${this.files.length - sisaSlot} foto tidak ditambahkan.`, 'error');
 
       const hasil = await Promise.allSettled(
-        files.map(file => _compressImageForDrive(file, { maxDim: 1080, quality: 0.78 })
+        files.map(file => _compressImageForDrive(file, { maxDim: 1600, quality: 0.85 })
           .then(dataUrl => ({ dataUrl, mimeType: 'image/jpeg', fileName: file.name })))
       );
       let gagal = 0;
@@ -11348,7 +11349,7 @@ async function _fdPilih(K, input) {
   if (semua.length > sisa) showToast('Maksimal ' + _FD_MAKS + ' foto. ' + (semua.length - sisa) + ' foto tidak ditambahkan.', 'error');
   showLoader('Mengompres ' + files.length + ' foto...');
   const hasil = await Promise.allSettled(files.map(file =>
-    _compressImageForDrive(file, { maxDim: 1080, quality: 0.78 })
+    _compressImageForDrive(file, { maxDim: 1600, quality: 0.85 })
       .then(dataUrl => ({ dataUrl, mimeType: 'image/jpeg', fileName: file.name }))));
   hideLoader();
   let gagal = 0;
@@ -11575,7 +11576,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     showLoader(`Mengompres ${files.length} foto...`);
     const hasil = await Promise.allSettled(
-      files.map(file => _compressImageForDrive(file, { maxDim: 1080, quality: 0.78 })
+      files.map(file => _compressImageForDrive(file, { maxDim: 1600, quality: 0.85 })
         .then(dataUrl => ({ dataUrl, mimeType: 'image/jpeg', fileName: file.name })))
     );
     hideLoader();
@@ -11835,7 +11836,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
       showLoader(`Mengompres ${files.length} foto...`);
       const hasil = await Promise.allSettled(
-        files.map(file => _compressImageForDrive(file, { maxDim: 1080, quality: 0.78 })
+        files.map(file => _compressImageForDrive(file, { maxDim: 1600, quality: 0.85 })
           .then(dataUrl => ({ dataUrl, mimeType: 'image/jpeg', fileName: file.name })))
       );
       hideLoader();
@@ -12339,7 +12340,7 @@ async function pilihFotoAsetBaru(input) {
   const files = Array.from(input.files || []).slice(0, Math.max(0, sisa));
   if ((input.files || []).length > sisa) showToast('Maksimal ' + FOTO_ASET_MAKS + ' foto per aset. Sebagian foto tidak ditambahkan.', 'error');
   input.value = '';
-  const hasil = await Promise.allSettled(files.map(f => _compressImageForDrive(f, { maxDim: 1080, quality: 0.78 })
+  const hasil = await Promise.allSettled(files.map(f => _compressImageForDrive(f, { maxDim: 1600, quality: 0.85 })
     .then(dataUrl => ({ dataUrl, mimeType: 'image/jpeg', fileName: f.name }))));
   let gagal = 0;
   hasil.forEach(r => { if (r.status === 'fulfilled') _asetFotoBaru.push(r.value); else gagal++; });
@@ -12597,7 +12598,7 @@ async function prosesFotoAset(input) {
   input.value = '';
   if (!files.length) return;
   showLoader('Memproses & mengunggah foto...');
-  const hasil = await Promise.allSettled(files.map(f => _compressImageForDrive(f, { maxDim: 1080, quality: 0.78 })
+  const hasil = await Promise.allSettled(files.map(f => _compressImageForDrive(f, { maxDim: 1600, quality: 0.85 })
     .then(dataUrl => ({ fileData: dataUrl.split(',')[1], mimeType: 'image/jpeg', fileName: f.name }))));
   const payload = hasil.filter(r => r.status === 'fulfilled').map(r => r.value);
   if (!payload.length) { hideLoader(); showToast('Foto gagal diproses', 'error'); return; }
@@ -13032,7 +13033,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (this.files.length > sisaSlot) showToast(`Maksimal 4 foto. ${this.files.length - Math.max(0, sisaSlot)} foto tidak ditambahkan.`, 'error');
 
     const hasil = await Promise.allSettled(
-      files.map(file => _compressImageForDrive(file, { maxDim: 1080, quality: 0.78 })
+      files.map(file => _compressImageForDrive(file, { maxDim: 1600, quality: 0.85 })
         .then(dataUrl => ({ dataUrl, mimeType: 'image/jpeg', fileName: file.name })))
     );
     let gagal = 0;
