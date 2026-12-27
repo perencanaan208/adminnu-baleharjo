@@ -15668,9 +15668,10 @@ function submitLogin(ev) {
       hideLoader();
       if (res.valid) {
         nuSimpanKredensial(username, password);
-        nuTawarkanSimpanAkun(username, password);
         tutupLogin();
         aktifkanAdmin(res);
+        // muat ulang data yang butuh login
+        muatTtdStempelTersimpan(); muatLogoTambangTersimpan(); loadDashboard();
         showToast('Login berhasil! Selamat datang, ' + (res.nama || 'Admin') + '.');
       } else {
         tampilErrorLogin('Username atau password salah');
