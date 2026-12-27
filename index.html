@@ -10,13 +10,53 @@
   function ls(k){try{return localStorage.getItem(k)}catch(e){return null}}
   function hapus(){try{['nuToken','nuAdminSession','nuAdminSessionExpiry'].forEach(function(k){localStorage.removeItem(k)})}catch(e){}}
   if(ls('nuAdminSession')&&!ls('nuToken'))hapus();
-  function kirim(fn,args,ok,gagal,obj){
-    fetch(API,{method:'POST',body:JSON.stringify({fn:fn,args:args,token:ls('nuAdminSession')?ls('nuToken'):null})})
+  var cache={}, gen=0;
+  function panggil(fn,args){
+    return fetch(API,{method:'POST',body:JSON.stringify({fn:fn,args:args,token:ls('nuAdminSession')?ls('nuToken'):null})})
     .then(function(r){return r.json()})
     .then(function(j){
-      if(!j.ok){if(j.error==='SESI_HABIS'){hapus();alert('Sesi habis, silakan login kembali.');location.reload();return}throw new Error(j.error)}
+      if(!j.ok){if(j.error==='SESI_HABIS'){hapus();alert('Sesi habis, silakan login kembali.');location.reload()}throw new Error(j.error)}
       if(fn==='verifikasiLogin'&&j.data&&j.data.token){try{localStorage.setItem('nuToken',j.data.token)}catch(e){}}
-      if(ok)ok(j.data,obj);
+      return JSON.stringify(j.data);
+    });
+  }
+  /* Data "get..." disimpan di memori supaya pindah menu langsung tampil */
+  function ambil(fn,args,paksa){
+    var k=fn+JSON.stringify(args);
+    if(!paksa&&cache[k])return cache[k];
+    var g=gen, lama=cache[k], p=panggil(fn,args);
+    if(!lama)cache[k]=p;
+    p.then(function(){if(g===gen)cache[k]=p},function(){if(cache[k]===p)delete cache[k]});
+    return p;
+  }
+  function kosongkan(){gen++;cache={}}
+  var DAFTAR=[['getSurat'],['getKas'],['getKasPengurus'],['getKasMobil'],['getMusran'],['getMusker'],['getRapat'],['getFoto'],
+    ['getArsipSK'],['getInventarisAset'],['getMasjidMushola','MASJID'],['getMasjidMushola','MUSHOLA'],['getMadinTpq','MADIN'],['getMadinTpq','TPQ'],
+    ['getMajlisTaklim'],['getAfiliasiNU'],['getKaderisasi'],['getProfilPengurus'],['getPengurus'],['getUndangan'],['getUndanganTerakhir'],
+    ['getDokumen'],['getDokumenUpload'],['getAgenda'],['getDaftarKegiatanAbsensiManual']];
+  var sedang=false, ulangi=false;
+  function muatSemua(paksa){
+    if(!ls('nuAdminSession')||!ls('nuToken'))return;
+    if(sedang){ulangi=true;return}
+    sedang=true; var i=0, aktif=3;
+    function lanjut(){
+      if(i>=DAFTAR.length){if(--aktif===0){sedang=false;if(ulangi){ulangi=false;muatSemua()}}return}
+      var d=DAFTAR[i++];
+      ambil(d[0],d.slice(1),paksa).then(lanjut,lanjut);
+    }
+    lanjut();lanjut();lanjut();
+  }
+  var tunda; function jadwalkan(ms){clearTimeout(tunda);tunda=setTimeout(muatSemua,ms)}
+  setInterval(function(){if(!document.hidden)muatSemua(true)},300000);
+  document.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('#btnMuatUlang'))kosongkan()},true);
+  window.addEventListener('load',function(){jadwalkan(2000)});
+  function kirim(fn,args,ok,gagal,obj){
+    var baca=/^get/.test(fn)&&fn!=='getUserPermissions'&&fn!=='getUsers';
+    var ubah=!/^(get|ambil|generate)/.test(fn);
+    if(ubah)kosongkan();
+    (baca?ambil(fn,args):panggil(fn,args)).then(function(s){
+      if(ubah){kosongkan();jadwalkan(1500)}
+      if(ok)ok(s===undefined?null:JSON.parse(s),obj);
     }).catch(function(e){if(gagal)gagal(e,obj);else console.error(fn,e)});
   }
   function runner(s,f,o){return new Proxy({},{get:function(_,n){
