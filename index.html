@@ -12636,13 +12636,9 @@ function hapusFotoAsetItem(fileId) {
 
 // Ambil foto sebagai data URI (bertahap) agar bisa dicetak sebagai lampiran
 async function _ambilFotoBase64(fileIds) {
+  // Pakai tautan pratinjau Drive: browser memuat foto sekaligus, tanpa menunggu server
   const peta = {};
-  for (let i = 0; i < fileIds.length; i += 5) {
-    const bagian = fileIds.slice(i, i + 5);
-    const res = await new Promise(ok => google.script.run
-      .withSuccessHandler(r => ok(r || [])).withFailureHandler(() => ok([])).getFotoBase64ForBeritaAcara(bagian));
-    res.forEach(r => { if (r && r.dataUri) peta[r.fileId] = r.dataUri; });
-  }
+  fileIds.forEach(id => { if (id) peta[id] = 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=s1000'; });
   return peta;
 }
 
