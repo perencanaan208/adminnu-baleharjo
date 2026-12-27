@@ -10047,7 +10047,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (this.files.length > sisaSlot) showToast(`Maksimal 4 foto. ${this.files.length - sisaSlot} foto tidak ditambahkan.`, 'error');
 
       const hasil = await Promise.allSettled(
-        files.map(file => _compressImageForDrive(file, { maxDim: 1600, quality: 0.85 })
+        files.map(file => _compressImageForDrive(file, { maxDim: 1080, quality: 0.78 })
           .then(dataUrl => ({ dataUrl, mimeType: 'image/jpeg', fileName: file.name })))
       );
       let gagal = 0;
@@ -11349,7 +11349,7 @@ async function _fdPilih(K, input) {
   if (semua.length > sisa) showToast('Maksimal ' + _FD_MAKS + ' foto. ' + (semua.length - sisa) + ' foto tidak ditambahkan.', 'error');
   showLoader('Mengompres ' + files.length + ' foto...');
   const hasil = await Promise.allSettled(files.map(file =>
-    _compressImageForDrive(file, { maxDim: 1600, quality: 0.85 })
+    _compressImageForDrive(file, { maxDim: 1080, quality: 0.78 })
       .then(dataUrl => ({ dataUrl, mimeType: 'image/jpeg', fileName: file.name }))));
   hideLoader();
   let gagal = 0;
@@ -11576,7 +11576,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     showLoader(`Mengompres ${files.length} foto...`);
     const hasil = await Promise.allSettled(
-      files.map(file => _compressImageForDrive(file, { maxDim: 1600, quality: 0.85 })
+      files.map(file => _compressImageForDrive(file, { maxDim: 1080, quality: 0.78 })
         .then(dataUrl => ({ dataUrl, mimeType: 'image/jpeg', fileName: file.name })))
     );
     hideLoader();
@@ -11836,7 +11836,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
       showLoader(`Mengompres ${files.length} foto...`);
       const hasil = await Promise.allSettled(
-        files.map(file => _compressImageForDrive(file, { maxDim: 1600, quality: 0.85 })
+        files.map(file => _compressImageForDrive(file, { maxDim: 1080, quality: 0.78 })
           .then(dataUrl => ({ dataUrl, mimeType: 'image/jpeg', fileName: file.name })))
       );
       hideLoader();
@@ -12340,7 +12340,7 @@ async function pilihFotoAsetBaru(input) {
   const files = Array.from(input.files || []).slice(0, Math.max(0, sisa));
   if ((input.files || []).length > sisa) showToast('Maksimal ' + FOTO_ASET_MAKS + ' foto per aset. Sebagian foto tidak ditambahkan.', 'error');
   input.value = '';
-  const hasil = await Promise.allSettled(files.map(f => _compressImageForDrive(f, { maxDim: 1600, quality: 0.85 })
+  const hasil = await Promise.allSettled(files.map(f => _compressImageForDrive(f, { maxDim: 1080, quality: 0.78 })
     .then(dataUrl => ({ dataUrl, mimeType: 'image/jpeg', fileName: f.name }))));
   let gagal = 0;
   hasil.forEach(r => { if (r.status === 'fulfilled') _asetFotoBaru.push(r.value); else gagal++; });
@@ -12382,35 +12382,9 @@ function submitFormAset() {
     payload.fotosBaru = _asetFotoBaru.map(f => ({ fileData: f.dataUrl.split(',')[1], mimeType: f.mimeType, fileName: f.fileName }));
   }
   const fn = id ? 'editAset' : 'simpanAset';
-  const btn = document.getElementById('asetFormBtn');
-  const btnHtmlAsli = btn.innerHTML;
-  _asetSedangSimpan = true;
-  btn.disabled = true;
-  btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Menyimpan...';
-  showLoader(id ? 'Memperbarui data aset...' : (_asetFotoBaru.length ? 'Menyimpan data aset & mengunggah foto...' : 'Menyimpan data aset...'));
-
-  google.script.run
-    .withSuccessHandler(res => {
-      hideLoader();
-      _asetSedangSimpan = false;
-      btn.disabled = false;
-      btn.innerHTML = btnHtmlAsli;
-      if (res && res.status === 'success') {
-        showToast(id ? 'Data aset berhasil diperbarui' : 'Data aset berhasil disimpan', 'success');
-        tutupModalFormAset();
-        loadRekapAset();
-      } else {
-        showToast((res && res.message) || 'Gagal menyimpan data aset', 'error');
-      }
-    })
-    .withFailureHandler(e => {
-      hideLoader();
-      _asetSedangSimpan = false;
-      btn.disabled = false;
-      btn.innerHTML = btnHtmlAsli;
-      showToast('Gagal menyimpan data aset: ' + (e && e.message || 'error tidak diketahui'), 'error');
-    })
-    [fn](payload);
+  _simpanAsetLatar(fn, payload);
+  tutupModalFormAset();
+  showToast('Sedang menyimpan "' + namaAset + '" di latar belakang. Jangan tutup halaman dulu.');
 }
 
 function hapusAset(id) {
@@ -12598,7 +12572,7 @@ async function prosesFotoAset(input) {
   input.value = '';
   if (!files.length) return;
   showLoader('Memproses & mengunggah foto...');
-  const hasil = await Promise.allSettled(files.map(f => _compressImageForDrive(f, { maxDim: 1600, quality: 0.85 })
+  const hasil = await Promise.allSettled(files.map(f => _compressImageForDrive(f, { maxDim: 1080, quality: 0.78 })
     .then(dataUrl => ({ fileData: dataUrl.split(',')[1], mimeType: 'image/jpeg', fileName: f.name }))));
   const payload = hasil.filter(r => r.status === 'fulfilled').map(r => r.value);
   if (!payload.length) { hideLoader(); showToast('Foto gagal diproses', 'error'); return; }
@@ -12635,6 +12609,29 @@ function hapusFotoAsetItem(fileId) {
 }
 
 // Ambil foto sebagai data URI (bertahap) agar bisa dicetak sebagai lampiran
+let _asetAntre = 0;
+window.addEventListener('beforeunload', e => { if (_asetAntre > 0) { e.preventDefault(); e.returnValue = ''; } });
+function _simpanAsetLatar(fn, payload) {
+  _asetAntre++;
+  const gagal = pesan => {
+    _asetAntre--;
+    tampilKonfirmasi({
+      icon: '⚠️', judul: 'Aset Gagal Disimpan',
+      pesan: '"' + payload.namaAset + '": ' + pesan + '. Cek daftar aset dulu, lalu kirim ulang bila belum ada.',
+      warnaTombol: 'btn-danger', labelOk: 'Kirim Ulang', onOk: () => _simpanAsetLatar(fn, payload)
+    });
+  };
+  google.script.run
+    .withSuccessHandler(res => {
+      if (!res || res.status !== 'success') { gagal((res && res.message) || 'Gagal menyimpan'); return; }
+      _asetAntre--;
+      showToast('Aset "' + payload.namaAset + '" berhasil disimpan', 'success');
+      if (document.querySelector('.page.active')?.id === 'page-rekapAset') loadRekapAset();
+    })
+    .withFailureHandler(e => gagal((e && e.message) || 'Koneksi bermasalah'))
+    [fn](payload);
+}
+
 async function _ambilFotoBase64(fileIds) {
   // Pakai tautan pratinjau Drive: browser memuat foto sekaligus, tanpa menunggu server
   const peta = {};
@@ -13029,7 +13026,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (this.files.length > sisaSlot) showToast(`Maksimal 4 foto. ${this.files.length - Math.max(0, sisaSlot)} foto tidak ditambahkan.`, 'error');
 
     const hasil = await Promise.allSettled(
-      files.map(file => _compressImageForDrive(file, { maxDim: 1600, quality: 0.85 })
+      files.map(file => _compressImageForDrive(file, { maxDim: 1080, quality: 0.78 })
         .then(dataUrl => ({ dataUrl, mimeType: 'image/jpeg', fileName: file.name })))
     );
     let gagal = 0;
