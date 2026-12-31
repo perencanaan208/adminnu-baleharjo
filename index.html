@@ -33,7 +33,7 @@
   var DAFTAR=[['getSurat'],['getKas'],['getKasPengurus'],['getKasMobil'],['getMusran'],['getMusker'],['getRapat'],['getFoto'],
     ['getArsipSK'],['getInventarisAset'],['getMasjidMushola','MASJID'],['getMasjidMushola','MUSHOLA'],['getMadinTpq','MADIN'],['getMadinTpq','TPQ'],
     ['getMajlisTaklim'],['getAfiliasiNU'],['getKaderisasi'],['getProfilPengurus'],['getPengurus'],['getUndangan'],['getUndanganTerakhir'],
-    ['getDokumen'],['getDokumenUpload'],['getAgenda'],['getDaftarKegiatanAbsensiManual'],['getDashboard'],['getMenuPublik']];
+    ['getDokumen'],['getDokumenUpload'],['getAgenda'],['getDaftarKegiatanAbsensiManual'],['getDashboard',String(new Date().getFullYear())],['getMenuPublik']];
   var BACA={};DAFTAR.forEach(function(d){BACA[d[0]]=1});
   /* Setelah simpan/edit/hapus, buang hanya data yang terkait */
   var TERKAIT=[[/KasPengurus/,'KasPengurus'],[/KasMobil/,'KasMobil'],[/Kas/,'Kas'],[/Musran/,'Musran'],[/Musker/,'Musker'],[/Rapat/,'Rapat'],
@@ -2848,7 +2848,8 @@ body:not(.mode-admin) .topbar-login-btn,body.mode-admin .topbar-logout-btn{displ
     ======================== -->
     <div class="page active" id="page-dashboard">
       <div class="section-title">Ringkasan Administrasi</div>
-      <div class="section-sub">Data terkini sistem surat dan keuangan NU Ranting Baleharjo &mdash; Tahun <span id="dashTahun">2026</span></div>
+      <div class="section-sub">Data terkini sistem surat dan keuangan NU Ranting Baleharjo &mdash; Tahun
+        <select id="dashFilterTahun" aria-label="Filter tahun dashboard" class="form-control" style="display:inline-block;width:auto;padding:4px 10px;margin-left:4px" onchange="loadDashboard()"></select></div>
 
       <!-- Navigasi dashboard (hanya tampil di HP) -->
       <div class="dash-tabs" id="dashTabs">
@@ -8207,8 +8208,15 @@ function _perbaruiWaktuLalu() {
 setInterval(_perbaruiWaktuLalu, 60000);
 
 function loadDashboard() {
-  _perbaruiTahunDashboard();
-  nuBacaCache('getDashboard', [], d => {
+  const selTh = document.getElementById('dashFilterTahun');
+  if (!selTh.options.length) {
+    const kini = new Date().getFullYear();
+    for (let t = kini; t >= 2026; t--) selTh.add(new Option(t, t));
+    selTh.add(new Option('Semua Tahun', ''));
+  }
+  const thDash = selTh.value;
+  nuBacaCache('getDashboard', [thDash], d => {
+      if (selTh.value !== thDash) return;
       document.getElementById('statSuratMasuk').textContent   = d.surat.masuk;
       document.getElementById('statSuratKeluar').textContent  = d.surat.keluar;
       document.getElementById('statTotalSurat').textContent   = d.surat.total;
