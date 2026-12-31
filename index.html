@@ -17946,6 +17946,26 @@ function nuSambutan(masuk, nama) {
   setTimeout(() => el.remove(), 4500);
 }
 
+
+/* ===== Filter tahun: default tahun berjalan, tahun lama tetap bisa dipilih ===== */
+[['populateTahunSurat','filterSuratTahun'],['populateTahunKas','filterKasTahun'],['populateTahunKasPengurus','filterKasPengurusTahun'],
+ ['populateTahunMusran','filterMusranTahun'],['populateTahunMusker','filterMuskerTahun'],['populateTahunRapat','filterRapatTahun'],
+ ['populateTahunFoto','filterFotoTahun'],['populateTahunUndangan','filterUndanganTahun']].forEach(([nama, id]) => {
+  const asli = window[nama];
+  if (typeof asli !== 'function') return;
+  window[nama] = function (data) {
+    const sel = document.getElementById(id);
+    if (!sel.dataset.pantau) { sel.dataset.pantau = '1'; sel.addEventListener('change', () => sel.dataset.pilih = sel.value); }
+    asli.apply(this, arguments);
+    const kini = String(new Date().getFullYear());
+    if (![...sel.options].some(o => o.value === kini)) sel.add(new Option(kini, kini), 1);
+    sel.value = sel.dataset.pilih !== undefined ? sel.dataset.pilih : kini;
+    // kas: bulan default mengikuti tahun berjalan
+    const bln = document.getElementById(id.replace('Tahun', 'Bulan'));
+    if (/Kas/.test(id) && bln && !bln.dataset.disentuh) bln.value = sel.value === kini ? String(new Date().getMonth() + 1).padStart(2, '0') : '';
+  };
+});
+
 function _denganSuratUndangan(d, fn) {
   const ids = ['uEditId','uNomor','uLampiran','uPerihal','uKepada','uKepadaDi','uTanggalHijri','uTanggalMasehi',
                'uHariTgl','uWaktu','uTempat','uKeperluan','uParaPembuka','uParaIsi','uParaPenutup','uPembicara'];
