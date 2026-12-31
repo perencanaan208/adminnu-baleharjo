@@ -15746,6 +15746,7 @@ function submitLogin(ev) {
         nuSimpanKredensial(username, password);
         tutupLogin();
         aktifkanAdmin(res);
+        nuSambutan(true, res.nama || res.namaLengkap || res.username || username);
         // muat ulang data yang butuh login
         muatTtdStempelTersimpan(); muatLogoTambangTersimpan(); loadDashboard();
         showToast('Login berhasil! Selamat datang, ' + (res.nama || 'Admin') + '.');
@@ -15836,6 +15837,7 @@ function lakukanLogout() {
   _terapkanMenuPublik(_menuPublikCache);
   navigasi('dashboard', document.querySelector('[data-page="dashboard"]'));
   showToast('Anda telah logout dari mode Admin');
+  nuSambutan(false);
 }
 
 function mulaiTimerAutoLogout() {
@@ -17898,6 +17900,32 @@ async function _nuLengkapiBerkasArsip() {
   finally { _nuBerkasJalan = false; }
 }
 setInterval(_nuLengkapiBerkasArsip, 8000);
+
+
+/* ===== Layar sambutan login & salam logout ===== */
+function nuSambutan(masuk, nama) {
+  document.getElementById('nuSambut')?.remove();
+  const j = new Date().getHours();
+  const waktu = j < 11 ? 'Selamat pagi' : j < 15 ? 'Selamat siang' : j < 18 ? 'Selamat sore' : 'Selamat malam';
+  const el = document.createElement('div');
+  el.id = 'nuSambut';
+  el.setAttribute('role', 'status');
+  el.innerHTML = `<style>
+    #nuSambut{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(6,30,18,.72);backdrop-filter:blur(6px);cursor:pointer;animation:nuS .3s ease}
+    #nuSambut .k{width:min(420px,100%);text-align:center;color:#fff;padding:30px 24px 22px;border-radius:22px;background:radial-gradient(circle at 50% 0,#237049,#0f3d24 70%);border:1px solid rgba(227,194,90,.55);box-shadow:0 20px 60px rgba(0,0,0,.4);animation:nuK .45s cubic-bezier(.2,1.3,.4,1)}
+    #nuSambut .i{font-size:44px}#nuSambut .a{font-size:24px;color:#e3c25a;margin:8px 0;direction:rtl}
+    #nuSambut h3{font-size:21px;margin:4px 0;color:#fff}#nuSambut p{font-size:14px;line-height:1.6;opacity:.9}
+    #nuSambut .g{height:4px;margin-top:18px;border-radius:9px;background:#e3c25a;animation:nuG 3.5s linear forwards}
+    @keyframes nuS{from{opacity:0}}@keyframes nuK{from{opacity:0;transform:translateY(24px) scale(.92)}}@keyframes nuG{to{width:0}}
+    @media(prefers-reduced-motion:reduce){#nuSambut,#nuSambut .k{animation:none}}
+  </style><div class="k"><div class="i">${masuk ? '🤝' : '🤲'}</div>
+    <div class="a" lang="ar">${masuk ? 'أَهْلًا وَسَهْلًا' : 'جَزَاكُمُ اللهُ خَيْرًا'}</div>
+    <h3></h3><p>${masuk ? 'Ahlan wa sahlan di Sistem Administrasi NU Baleharjo.<br>Semoga khidmat hari ini membawa berkah.' : 'Matur nuwun atas khidmat Anda untuk NU Baleharjo.<br>Semoga menjadi amal jariyah. Sampai jumpa!'}</p><div class="g"></div></div>`;
+  el.querySelector('h3').textContent = masuk ? waktu + (nama ? ', ' + nama : '') : 'Anda telah keluar';
+  el.onclick = () => el.remove();
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 3500);
+}
 
 function _denganSuratUndangan(d, fn) {
   const ids = ['uEditId','uNomor','uLampiran','uPerihal','uKepada','uKepadaDi','uTanggalHijri','uTanggalMasehi',
