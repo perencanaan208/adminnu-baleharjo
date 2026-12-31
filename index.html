@@ -17845,6 +17845,60 @@ function simpanUndanganKeArsip(id) {
   });
 }
 
+
+/* ===== Berkas PDF surat undangan otomatis masuk Arsip Surat ===== */
+let _nuBerkasJalan = false;
+const _nuBerkasGagal = {};
+function _nuRun(fn, ...args) {
+  return new Promise((ok, no) => google.script.run.withSuccessHandler(ok).withFailureHandler(no)[fn](...args));
+}
+function _nuMuatPdfLib() {
+  if (window.html2pdf) return Promise.resolve();
+  return new Promise((ok, no) => {
+    const s = document.createElement('script');
+    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js';
+    s.onload = ok; s.onerror = no; document.head.appendChild(s);
+  });
+}
+async function _nuPdfUndangan(d) {
+  let html = '';
+  _denganSuratUndangan(d, () => { html = _buildKertasSuratHTML(true); });
+  const css = '<style>.nu-pdf{width:210mm;background:#fff;color:#111;font-family:\'Times New Roman\',Times,serif;font-size:12pt}.nu-pdf *{box-sizing:border-box}.nu-pdf .pg-doc{width:210mm;padding:12mm 15mm 0!important}.nu-pdf .lamp-isi table{border-collapse:collapse;width:100%}.nu-pdf .lamp-isi td,.nu-pdf .lamp-isi th{border:1px solid #333;padding:3px 6px}</style>';
+  const uri = await html2pdf().set({
+    margin: 0, image: { type: 'jpeg', quality: 0.92 }, html2canvas: { scale: 2, useCORS: true },
+    jsPDF: { unit: 'mm', format: 'a4' }, pagebreak: { mode: ['css', 'legacy'] }
+  }).from(css + '<div class="nu-pdf">' + html + '</div>').outputPdf('datauristring');
+  return uri.split(',')[1];
+}
+async function _nuLengkapiBerkasArsip() {
+  const hal = document.querySelector('.page.active')?.id;
+  if (_nuBerkasJalan || !isAdminMode() || !canDo('arsipSurat', 'add') || (hal !== 'page-arsipSurat' && hal !== 'page-arsipUndangan')) return;
+  _nuBerkasJalan = true;
+  try {
+    const kosong = (await _nuRun('getSurat') || []).filter(s => s.undanganId && !s.file && !_nuBerkasGagal[s.undanganId]);
+    if (!kosong.length) return;
+    const undangan = await _nuRun('getUndangan') || [];
+    _dataUndangan = undangan;
+    await _nuMuatPdfLib();
+    showToast('Melengkapi ' + kosong.length + ' berkas surat keluar di latar belakang...');
+    let jadi = 0;
+    for (const s of kosong) {
+      const d = undangan.find(u => String(u.id) === String(s.undanganId));
+      try {
+        if (!d) throw new Error('undangan tidak ditemukan');
+        const res = await _nuRun('simpanBerkasUndangan', d.id, await _nuPdfUndangan(d));
+        if (!res || res.status !== 'success') throw new Error(res && res.message);
+        jadi++;
+      } catch (e) { _nuBerkasGagal[s.undanganId] = 1; console.warn('berkas undangan', s.nomor, e); }
+    }
+    const gagal = kosong.length - jadi;
+    showToast(jadi + ' berkas surat masuk arsip' + (gagal ? ', ' + gagal + ' gagal' : ''), gagal ? 'error' : 'success');
+    if (document.querySelector('.page.active')?.id === 'page-arsipSurat' && typeof loadSurat === 'function') loadSurat();
+  } catch (e) { console.warn('_nuLengkapiBerkasArsip', e); }
+  finally { _nuBerkasJalan = false; }
+}
+setInterval(_nuLengkapiBerkasArsip, 8000);
+
 function _denganSuratUndangan(d, fn) {
   const ids = ['uEditId','uNomor','uLampiran','uPerihal','uKepada','uKepadaDi','uTanggalHijri','uTanggalMasehi',
                'uHariTgl','uWaktu','uTempat','uKeperluan','uParaPembuka','uParaIsi','uParaPenutup','uPembicara'];
