@@ -15821,6 +15821,7 @@ function konfirmasiLogout() {
 }
 
 function lakukanLogout() {
+  const namaKeluar = _userNama;
   _isAdmin = false; _userRole = ''; _userNama = ''; _userId = ''; _userPermissions = null;
   try { localStorage.removeItem('nuAdminSession'); } catch (e) {}
   _hapusBatasWaktuSesi();
@@ -15837,7 +15838,7 @@ function lakukanLogout() {
   _terapkanMenuPublik(_menuPublikCache);
   navigasi('dashboard', document.querySelector('[data-page="dashboard"]'));
   showToast('Anda telah logout dari mode Admin');
-  nuSambutan(false);
+  nuSambutan(false, namaKeluar);
 }
 
 function mulaiTimerAutoLogout() {
@@ -17915,16 +17916,34 @@ function nuSambutan(masuk, nama) {
     #nuSambut .k{width:min(420px,100%);text-align:center;color:#fff;padding:30px 24px 22px;border-radius:22px;background:radial-gradient(circle at 50% 0,#237049,#0f3d24 70%);border:1px solid rgba(227,194,90,.55);box-shadow:0 20px 60px rgba(0,0,0,.4);animation:nuK .45s cubic-bezier(.2,1.3,.4,1)}
     #nuSambut .i{font-size:44px}#nuSambut .a{font-size:24px;color:#e3c25a;margin:8px 0;direction:rtl}
     #nuSambut h3{font-size:21px;margin:4px 0;color:#fff}#nuSambut p{font-size:14px;line-height:1.6;opacity:.9}
-    #nuSambut .g{height:4px;margin-top:18px;border-radius:9px;background:#e3c25a;animation:nuG 3.5s linear forwards}
+    #nuSambut .g{height:4px;margin-top:18px;border-radius:9px;background:#e3c25a;animation:nuG 4.5s linear forwards}
     @keyframes nuS{from{opacity:0}}@keyframes nuK{from{opacity:0;transform:translateY(24px) scale(.92)}}@keyframes nuG{to{width:0}}
-    @media(prefers-reduced-motion:reduce){#nuSambut,#nuSambut .k{animation:none}}
+    #nuSambut .k{position:relative;overflow:hidden}
+    #nuSambut .k:before{content:'';position:absolute;inset:-60%;background:conic-gradient(transparent 0 70%,rgba(227,194,90,.22),transparent);animation:nuPutar 4s linear infinite}
+    #nuSambut .k>*{position:relative}
+    #nuSambut .i{display:inline-block;animation:nuLompat 1.1s ease-in-out infinite}
+    #nuSambut .a,#nuSambut h3,#nuSambut p,#nuSambut .n{animation:nuNaik .6s ease both}
+    #nuSambut h3{animation-delay:.2s}#nuSambut .n{animation-delay:.4s}#nuSambut p{animation-delay:.6s}
+    #nuSambut .n{display:inline-block;margin:6px 0 10px;padding:6px 20px;border-radius:99px;font-size:20px;font-weight:800;color:#0f3d24;background:linear-gradient(90deg,#e3c25a,#fff3c4,#e3c25a);background-size:200% 100%;animation:nuNaik .6s .4s ease both,nuKilau 1.6s linear infinite}
+    #nuSambut s{position:absolute;bottom:-40px;text-decoration:none;color:#e3c25a;animation:nuTerbang linear infinite;pointer-events:none}
+    @keyframes nuPutar{to{transform:rotate(360deg)}}@keyframes nuLompat{0%,100%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-10px) rotate(6deg) scale(1.12)}}
+    @keyframes nuNaik{from{opacity:0;transform:translateY(16px)}}@keyframes nuKilau{to{background-position:-200% 0}}
+    @keyframes nuTerbang{to{transform:translateY(-110vh) rotate(360deg);opacity:0}}
+    @media(prefers-reduced-motion:reduce){#nuSambut *,#nuSambut *:before{animation:none!important}#nuSambut s{display:none}}
   </style><div class="k"><div class="i">${masuk ? '🤝' : '🤲'}</div>
     <div class="a" lang="ar">${masuk ? 'أَهْلًا وَسَهْلًا' : 'جَزَاكُمُ اللهُ خَيْرًا'}</div>
-    <h3></h3><p>${masuk ? 'Ahlan wa sahlan di Sistem Administrasi NU Baleharjo.<br>Semoga khidmat hari ini membawa berkah.' : 'Matur nuwun atas khidmat Anda untuk NU Baleharjo.<br>Semoga menjadi amal jariyah. Sampai jumpa!'}</p><div class="g"></div></div>`;
-  el.querySelector('h3').textContent = masuk ? waktu + (nama ? ', ' + nama : '') : 'Anda telah keluar';
+    <h3></h3><div class="n"></div><p>${masuk ? 'Ahlan wa sahlan di Sistem Administrasi NU Baleharjo.<br>Semoga khidmat hari ini membawa berkah.' : 'Matur nuwun atas khidmat Anda untuk NU Baleharjo.<br>Semoga menjadi amal jariyah.'}</p><div class="g"></div></div>`;
+  el.querySelector('h3').textContent = masuk ? waktu + ',' : 'Sampai jumpa,';
+  el.querySelector('.n').textContent = nama || 'Admin';
+  for (let n = 0; n < 24; n++) {
+    const s = document.createElement('s');
+    s.textContent = ['✦', '★', '✨', '●'][n % 4];
+    s.style.cssText = `left:${Math.random() * 100}%;font-size:${10 + Math.random() * 18}px;animation-duration:${2.5 + Math.random() * 2}s;animation-delay:${Math.random() * 1.5}s`;
+    el.appendChild(s);
+  }
   el.onclick = () => el.remove();
   document.body.appendChild(el);
-  setTimeout(() => el.remove(), 3500);
+  setTimeout(() => el.remove(), 4500);
 }
 
 function _denganSuratUndangan(d, fn) {
