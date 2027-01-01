@@ -15760,6 +15760,7 @@ function togglePassword() {
 }
 
 function bukaLogin() {
+  google.script.run.withFailureHandler(() => {}).ambilSiapLogin(); // siapkan server selagi mengetik
   // Kolom dikosongkan agar daftar username/password tersimpan milik browser muncul saat kolom diklik
   document.getElementById('loginUsername').value = '';
   document.getElementById('loginPassword').value = '';
