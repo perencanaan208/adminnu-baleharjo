@@ -2860,7 +2860,7 @@ document.addEventListener('DOMContentLoaded',tutup);setTimeout(tutup,2500);s.onc
     <button class="sidebar-auth-box btn-keluar" id="btnLogout" style="display:none" onclick="konfirmasiLogout()" title="Logout" aria-label="Logout">
       <i class="fa-solid fa-right-from-bracket"></i> <span>Logout</span>
     </button>
-    <div class="sidebar-copyright">&copy; 2026 NU Baleharjo &middot; versi 01.01-C<br><span id="sbDiag"></span></div>
+    <div class="sidebar-copyright">&copy; 2026 NU Baleharjo</div>
   </div>
 </div>
 
@@ -5998,7 +5998,7 @@ document.addEventListener('DOMContentLoaded',tutup);setTimeout(tutup,2500);s.onc
           </div>
         </div>
         <label for="profilNama" style="display:block;font-weight:600;margin-bottom:6px">Nama Admin</label>
-        <input type="text" id="profilNama" class="form-control" maxlength="40" placeholder="Nama yang tampil di sidebar" style="width:100%;margin-bottom:16px">
+        <input type="text" id="akunNamaAdmin" class="form-control" maxlength="40" placeholder="Nama yang tampil di sidebar" style="width:100%;margin-bottom:16px">
         <button type="button" class="btn btn-primary" id="profilSimpan"><i class="fa-solid fa-floppy-disk"></i> Simpan Profil</button>
       </div>
 
@@ -18123,8 +18123,7 @@ function nuSambutan(masuk, nama) {
   function pakai(p) {
     foto = p.foto || ''; window._nuFoto = foto; window._nuNama = p.nama || '';
     try { localStorage.setItem('nuNamaAdmin', window._nuNama); } catch (e) {}
-    el('profilNama').value = p.nama || _userNama; tampilFoto();
-    el('sbDiag').textContent = 'nama di server: ' + (p.nama || '(kosong)');
+    el('akunNamaAdmin').value = p.nama || ''; tampilFoto();
     if (p.nama) _userNama = p.nama;
     kartu();
   }
@@ -18133,7 +18132,7 @@ function nuSambutan(masuk, nama) {
     if (!ok) { sudahMuat = false; return; }
     if (sudahMuat) return;
     sudahMuat = true;
-    google.script.run.withSuccessHandler(p => pakai(p || {})).withFailureHandler(e => { sudahMuat = false; el('sbDiag').textContent = 'profil gagal: ' + e.message; }).ambilProfilAdmin();
+    google.script.run.withSuccessHandler(p => pakai(p || {})).withFailureHandler(e => { sudahMuat = false; }).ambilProfilAdmin();
   }
   new MutationObserver(() => setTimeout(muatProfil, 0)).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   setTimeout(muatProfil, 500);
@@ -18154,7 +18153,7 @@ function nuSambutan(masuk, nama) {
   });
   el('profilHapus').onclick = () => { foto = ''; tampilFoto(); };
   el('profilSimpan').onclick = () => {
-    const nama = el('profilNama').value.trim(), btn = el('profilSimpan');
+    const nama = el('akunNamaAdmin').value.trim(), btn = el('profilSimpan');
     if (!nama) { showToast('Nama Admin wajib diisi', 'error'); return; }
     const asli = btn.innerHTML;
     btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Memproses...';
