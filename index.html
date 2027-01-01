@@ -2266,6 +2266,27 @@ body:not(.mode-admin) .nu-nav-keluar,body.mode-admin .nu-nav-masuk{display:none!
 .nu-nav-keluar{color:var(--merah)!important}
 @media(max-width:768px){.topbar-login-btn,.topbar-logout-btn{display:none!important}}
 </style>
+<style>
+.sidebar{overflow:hidden!important;height:100vh;height:100dvh}
+.sidebar-scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.25) transparent;padding-bottom:8px}
+.sidebar-scroll>*{flex-shrink:0}
+.sidebar .sidebar-brand{flex-shrink:0;display:flex;align-items:center;gap:12px;margin:12px 12px 0;padding:12px;border:1px solid rgba(227,194,90,.4);border-radius:16px;background:linear-gradient(135deg,rgba(255,255,255,.14),rgba(255,255,255,.03))}
+.sb-avatar{width:44px;height:44px;flex-shrink:0;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:16px;color:#0f3d24;background:linear-gradient(135deg,#e3c25a,#fff0b8);box-shadow:0 0 0 3px rgba(227,194,90,.25)}
+.sb-info{min-width:0}.sb-info .brand-name,.sb-info .brand-sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sb-info .brand-name{font-size:15px}
+body.mode-admin .sb-info .brand-sub:before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:#4ade80;margin-right:5px}
+.sb-cari{flex-shrink:0;position:relative;margin:10px 12px;padding-bottom:0}
+.sb-cari i{position:absolute;left:13px;top:50%;transform:translateY(-50%);font-size:12px;color:rgba(255,255,255,.6);pointer-events:none}
+.sb-cari input{width:100%;padding:9px 12px 9px 34px;border-radius:99px;border:1px solid rgba(255,255,255,.18);background:rgba(0,0,0,.2);color:#fff;font:inherit;font-size:13px;outline:none}
+.sb-cari input::placeholder{color:rgba(255,255,255,.55)}.sb-cari input:focus{border-color:#e3c25a}
+.sidebar .sidebar-footer{flex-shrink:0;margin-top:0;padding:12px 20px calc(12px + env(safe-area-inset-bottom,0px))}
+.sidebar .sidebar-status-row{display:none!important}
+.sidebar .tak-cocok{display:none!important}
+.sidebar.mencari .sidebar-group-items{display:block!important;max-height:none!important;opacity:1!important;visibility:visible!important}
+.sb-kosong{display:none;padding:14px 20px;font-size:13px;color:rgba(255,255,255,.6)}
+@media(min-width:769px){body.sidebar-collapsed .sidebar:not(:hover) .sb-info,body.sidebar-collapsed .sidebar:not(:hover) .sb-cari{display:none!important}
+body.sidebar-collapsed .sidebar:not(:hover) .sidebar-brand{justify-content:center;margin:10px 6px;padding:6px}}
+</style>
 </head>
 <body>
 <div id="nuAwal" role="status">
@@ -2433,9 +2454,17 @@ document.addEventListener('DOMContentLoaded',tutup);setTimeout(tutup,2500);s.onc
 <!-- SIDEBAR -->
 <div class="sidebar">
   <div class="sidebar-brand">
-    <div class="brand-name">NU Baleharjo</div>
-    <div class="brand-sub">Ranting Desa Baleharjo</div>
+    <div class="sb-avatar" id="sbAvatar">NU</div>
+    <div class="sb-info">
+      <div class="brand-name" id="sbNama">NU Baleharjo</div>
+      <div class="brand-sub" id="sbPeran">Ranting Desa Baleharjo</div>
+    </div>
   </div>
+  <div class="sb-cari">
+    <i class="fa-solid fa-magnifying-glass"></i>
+    <input type="search" id="sbCari" placeholder="Cari menu..." aria-label="Cari menu" autocomplete="off">
+  </div>
+  <div class="sidebar-scroll">
 
   <div class="nav-item active" data-page="dashboard">
     <i class="fa-solid fa-chart-pie" style="font-size:11px"></i>
@@ -2795,6 +2824,9 @@ document.addEventListener('DOMContentLoaded',tutup);setTimeout(tutup,2500);s.onc
         <span>Koreksi Sholat &amp; Hijriyah</span>
       </div>
     </div>
+  </div>
+
+  <div class="sb-kosong" id="sbKosong">Menu tidak ditemukan</div>
   </div>
 
   <div class="sidebar-footer">
@@ -18022,6 +18054,44 @@ function nuSambutan(masuk, nama) {
   };
 });
 
+
+/* ===== Sidebar: kartu akun & pencarian menu ===== */
+(function () {
+  const sb = document.querySelector('.sidebar'), cari = document.getElementById('sbCari'), badge = document.getElementById('badgeStatus');
+  function kartu() {
+    const masuk = document.body.classList.contains('mode-admin');
+    const nama = (masuk && _userNama) || 'NU Baleharjo';
+    document.getElementById('sbNama').textContent = nama;
+    document.getElementById('sbPeran').textContent = masuk ? (badge.textContent.trim() || 'Admin') : 'Ranting Desa Baleharjo';
+    document.getElementById('sbAvatar').textContent = masuk ? nama.split(/\s+/).slice(0, 2).map(k => k[0]).join('').toUpperCase() : 'NU';
+  }
+  const pantau = new MutationObserver(() => setTimeout(kartu, 0));
+  pantau.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  pantau.observe(badge, { childList: true, subtree: true, characterData: true });
+  setTimeout(kartu, 0);
+  cari.addEventListener('input', () => {
+    const q = cari.value.trim().toLowerCase();
+    const cocok = e => !q || e.textContent.toLowerCase().includes(q);
+    sb.classList.toggle('mencari', !!q);
+    sb.querySelectorAll('.sidebar-scroll > .nav-item').forEach(n => n.classList.toggle('tak-cocok', !cocok(n)));
+    sb.querySelectorAll('.sidebar-group').forEach(g => {
+      const judul = g.querySelector('.sidebar-section-label'), semua = judul && cocok(judul);
+      let ada = 0;
+      g.querySelectorAll('.nav-item').forEach(n => {
+        const ok = semua || cocok(n);
+        n.classList.toggle('tak-cocok', !ok);
+        if (ok && getComputedStyle(n).display !== 'none') ada++;
+      });
+      g.classList.toggle('tak-cocok', !!q && !ada);
+    });
+    const hasil = [...sb.querySelectorAll('.sidebar-scroll .nav-item')].some(n => n.offsetParent);
+    document.getElementById('sbKosong').style.display = q && !hasil ? 'block' : 'none';
+  });
+  sb.addEventListener('click', e => {
+    if (cari.value && e.target.closest('.nav-item')) { cari.value = ''; cari.dispatchEvent(new Event('input')); }
+  });
+})();
+
 function _denganSuratUndangan(d, fn) {
   const ids = ['uEditId','uNomor','uLampiran','uPerihal','uKepada','uKepadaDi','uTanggalHijri','uTanggalMasehi',
                'uHariTgl','uWaktu','uTempat','uKeperluan','uParaPembuka','uParaIsi','uParaPenutup','uPembicara'];
@@ -19086,7 +19156,7 @@ function nuBangunSheetMenu() {
   };
   const sidebar = document.querySelector('.sidebar');
   // menu tunggal di level atas (mis. Dashboard)
-  Array.from(sidebar.children)
+  Array.from(sidebar.querySelector('.sidebar-scroll').children)
     .filter(e => e.classList.contains('nav-item') && e.hasAttribute('data-page') && nuItemTampil(e))
     .forEach(e => daftar.appendChild(buatBaris(e)));
   // grup menu (accordion, sama seperti sidebar)
