@@ -81,11 +81,29 @@
   setInterval(function(){if(!document.hidden)muatSemua(true)},300000);
   document.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('#btnMuatUlang'))kosongkan()},true);
   window.addEventListener('load',function(){jadwalkan(2000)});
+  var jalan=0;
+  function proses(n){
+    jalan+=n;
+    var el=document.getElementById('nuProses');
+    if(!el){
+      if(!document.body)return;
+      el=document.createElement('div');el.id='nuProses';el.setAttribute('role','status');
+      el.innerHTML='<style>#nuProses{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:2147483500;display:none;align-items:center;gap:10px;padding:10px 20px;border-radius:99px;background:#0f3d24;color:#fff;border:1px solid #e3c25a;font:600 13px sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.3);white-space:nowrap}#nuProses i{width:15px;height:15px;border-radius:50%;border:2px solid rgba(255,255,255,.3);border-top-color:#e3c25a;animation:nuPr .8s linear infinite}@keyframes nuPr{to{transform:rotate(360deg)}}</style><i></i><span>Memproses, mohon tunggu...</span>';
+      document.body.appendChild(el);
+    }
+    el.style.display=jalan>0?'flex':'none';
+  }
   function kirim(fn,args,ok,gagal,obj){
     var baca=!!BACA[fn];
     var ubah=!/^(get|ambil|generate)/.test(fn);
     var ubahData=ubah&&fn!=='verifikasiLogin';
     if(ubahData)buang(fn);else if(ubah)kosongkan();
+    if(ubahData){
+      proses(1);
+      var ok0=ok,gagal0=gagal;
+      ok=function(d,o){proses(-1);if(ok0)ok0(d,o)};
+      gagal=function(e,o){proses(-1);if(gagal0)gagal0(e,o);else console.error(fn,e)};
+    }
     (baca?ambil(fn,args):ubah?kecilkan(args).then(function(a){return panggil(fn,a)}):panggil(fn,args)).then(function(s){
       if(ubah){if(ubahData)buang(fn);else kosongkan();jadwalkan(1500)}
       if(ok)ok(s===undefined?null:JSON.parse(s),obj);
@@ -18008,6 +18026,7 @@ setInterval(_nuLengkapiBerkasArsip, 8000);
 
 /* ===== Layar sambutan login & salam logout ===== */
 function nuSambutan(masuk, nama) {
+  if (nama === 'Super Admin') nama = localStorage.getItem('nuNamaAdmin') || nama;
   document.getElementById('nuSambut')?.remove();
   const j = new Date().getHours();
   const waktu = j < 11 ? 'Selamat pagi' : j < 15 ? 'Selamat siang' : j < 18 ? 'Selamat sore' : 'Selamat malam';
@@ -18075,7 +18094,8 @@ function nuSambutan(masuk, nama) {
   const sb = document.querySelector('.sidebar'), cari = document.getElementById('sbCari'), badge = document.getElementById('badgeStatus');
   function kartu() {
     const masuk = document.body.classList.contains('mode-admin');
-    const nama = (masuk && _userNama) || 'NU Baleharjo';
+    const profil = _userRole === 'superadmin' && (window._nuNama || localStorage.getItem('nuNamaAdmin'));
+    const nama = (masuk && (profil || _userNama)) || 'NU Baleharjo';
     document.getElementById('sbNama').textContent = nama;
     document.getElementById('sbPeran').textContent = masuk ? (badge.textContent.trim() || 'Admin') : 'Ranting Desa Baleharjo';
     const av = document.getElementById('sbAvatar');
@@ -18094,7 +18114,8 @@ function nuSambutan(masuk, nama) {
   let sudahMuat = false, foto = '';
   const tampilFoto = () => { el('profilPratinjau').style.display = foto ? '' : 'none'; if (foto) el('profilPratinjau').src = foto; };
   function pakai(p) {
-    foto = p.foto || ''; window._nuFoto = foto;
+    foto = p.foto || ''; window._nuFoto = foto; window._nuNama = p.nama || '';
+    try { localStorage.setItem('nuNamaAdmin', window._nuNama); } catch (e) {}
     el('profilNama').value = p.nama || _userNama; tampilFoto();
     if (p.nama) _userNama = p.nama;
     kartu();
@@ -18127,12 +18148,13 @@ function nuSambutan(masuk, nama) {
   el('profilSimpan').onclick = () => {
     const nama = el('profilNama').value.trim(), btn = el('profilSimpan');
     if (!nama) { showToast('Nama Admin wajib diisi', 'error'); return; }
-    btn.disabled = true;
+    const asli = btn.innerHTML;
+    btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Memproses...';
     google.script.run.withSuccessHandler(r => {
-      btn.disabled = false;
+      btn.disabled = false; btn.innerHTML = asli;
       if (!r || r.status !== 'success') { showToast((r && r.message) || 'Gagal menyimpan profil', 'error'); return; }
       pakai({ nama, foto }); showToast('Profil admin disimpan', 'success');
-    }).withFailureHandler(e => { btn.disabled = false; showToast('Gagal: ' + e.message, 'error'); }).simpanProfilAdmin(nama, foto);
+    }).withFailureHandler(e => { btn.disabled = false; btn.innerHTML = asli; showToast('Gagal: ' + e.message, 'error'); }).simpanProfilAdmin(nama, foto);
   };
   cari.addEventListener('input', () => {
     const q = cari.value.trim().toLowerCase();
