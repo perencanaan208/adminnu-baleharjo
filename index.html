@@ -5969,6 +5969,21 @@ document.addEventListener('DOMContentLoaded',tutup);setTimeout(tutup,2500);s.onc
       <div class="section-title">Ganti Kredensial</div>
       <div class="section-sub">Ubah username dan password superadmin</div>
 
+      <div class="form-card" style="max-width:500px;margin-top:24px;">
+        <div class="form-header"><i class="fa-solid fa-user-pen"></i> Profil Admin</div>
+        <div style="display:flex;align-items:center;gap:16px;margin-bottom:16px">
+          <img id="profilPratinjau" alt="Foto admin" style="width:84px;height:84px;border-radius:50%;object-fit:cover;border:3px solid var(--emas);display:none">
+          <div>
+            <input type="file" id="profilFile" accept="image/*" hidden>
+            <button type="button" class="btn btn-outline" onclick="document.getElementById('profilFile').click()"><i class="fa-solid fa-camera"></i> Pilih Foto</button>
+            <button type="button" class="btn btn-outline" id="profilHapus"><i class="fa-solid fa-trash"></i> Hapus Foto</button>
+          </div>
+        </div>
+        <label for="profilNama" style="display:block;font-weight:600;margin-bottom:6px">Nama Admin</label>
+        <input type="text" id="profilNama" class="form-control" maxlength="40" placeholder="Nama yang tampil di sidebar" style="width:100%;margin-bottom:16px">
+        <button type="button" class="btn btn-primary" id="profilSimpan"><i class="fa-solid fa-floppy-disk"></i> Simpan Profil</button>
+      </div>
+
       <!-- Form Ganti Kredensial -->
       <div class="form-card" style="max-width:500px;margin-top:24px;">
         <div class="form-header"><i class="fa-solid fa-key"></i> Ganti Username & Password</div>
@@ -18063,12 +18078,62 @@ function nuSambutan(masuk, nama) {
     const nama = (masuk && _userNama) || 'NU Baleharjo';
     document.getElementById('sbNama').textContent = nama;
     document.getElementById('sbPeran').textContent = masuk ? (badge.textContent.trim() || 'Admin') : 'Ranting Desa Baleharjo';
-    document.getElementById('sbAvatar').textContent = masuk ? nama.split(/\s+/).slice(0, 2).map(k => k[0]).join('').toUpperCase() : 'NU';
+    const av = document.getElementById('sbAvatar');
+    av.textContent = masuk ? nama.split(/\s+/).slice(0, 2).map(k => k[0]).join('').toUpperCase() : 'NU';
+    const foto = masuk && _userRole === 'superadmin' && window._nuFoto;
+    av.style.background = foto ? `center/cover url("${foto}")` : '';
+    if (foto) av.textContent = '';
   }
   const pantau = new MutationObserver(() => setTimeout(kartu, 0));
   pantau.observe(document.body, { attributes: true, attributeFilter: ['class'] });
   pantau.observe(badge, { childList: true, subtree: true, characterData: true });
   setTimeout(kartu, 0);
+
+  // Profil admin (nama & foto) — khusus Super Admin
+  const el = id => document.getElementById(id);
+  let sudahMuat = false, foto = '';
+  const tampilFoto = () => { el('profilPratinjau').style.display = foto ? '' : 'none'; if (foto) el('profilPratinjau').src = foto; };
+  function pakai(p) {
+    foto = p.foto || ''; window._nuFoto = foto;
+    el('profilNama').value = p.nama || _userNama; tampilFoto();
+    if (p.nama) _userNama = p.nama;
+    kartu();
+  }
+  function muatProfil() {
+    const ok = document.body.classList.contains('mode-admin') && _userRole === 'superadmin';
+    if (!ok) { sudahMuat = false; return; }
+    if (sudahMuat) return;
+    sudahMuat = true;
+    google.script.run.withSuccessHandler(p => pakai(p || {})).withFailureHandler(() => { sudahMuat = false; }).ambilProfilAdmin();
+  }
+  new MutationObserver(() => setTimeout(muatProfil, 0)).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  setTimeout(muatProfil, 500);
+  el('profilFile').addEventListener('change', e => {
+    const f = e.target.files[0]; e.target.value = '';
+    if (!f) return;
+    const url = URL.createObjectURL(f), im = new Image();
+    im.onload = () => {
+      const c = document.createElement('canvas'), s = Math.min(im.width, im.height);
+      c.width = c.height = 128;
+      c.getContext('2d').drawImage(im, (im.width - s) / 2, (im.height - s) / 2, s, s, 0, 0, 128, 128);
+      let q = 0.85;
+      do { foto = c.toDataURL('image/jpeg', q); q -= 0.1; } while (foto.length > 8500 && q > 0.2);
+      URL.revokeObjectURL(url); tampilFoto();
+    };
+    im.onerror = () => showToast('Foto tidak dapat dibaca', 'error');
+    im.src = url;
+  });
+  el('profilHapus').onclick = () => { foto = ''; tampilFoto(); };
+  el('profilSimpan').onclick = () => {
+    const nama = el('profilNama').value.trim(), btn = el('profilSimpan');
+    if (!nama) { showToast('Nama Admin wajib diisi', 'error'); return; }
+    btn.disabled = true;
+    google.script.run.withSuccessHandler(r => {
+      btn.disabled = false;
+      if (!r || r.status !== 'success') { showToast((r && r.message) || 'Gagal menyimpan profil', 'error'); return; }
+      pakai({ nama, foto }); showToast('Profil admin disimpan', 'success');
+    }).withFailureHandler(e => { btn.disabled = false; showToast('Gagal: ' + e.message, 'error'); }).simpanProfilAdmin(nama, foto);
+  };
   cari.addEventListener('input', () => {
     const q = cari.value.trim().toLowerCase();
     const cocok = e => !q || e.textContent.toLowerCase().includes(q);
