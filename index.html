@@ -112,7 +112,7 @@
   <meta name="theme-color" content="#1a4a2e">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" media="print" onload="this.media='all'">
   <script>
   var NU_VERIF_BASE = 'https://adminnu-baleharjo.vercel.app/verifikasi.html';
   function nuQrUrl() {
@@ -2259,8 +2259,34 @@
 body:not(.mode-admin) .topbar-login-btn,body.mode-admin .topbar-logout-btn{display:inline-flex}
 @media(max-width:768px){.topbar-login-btn,.topbar-logout-btn{width:34px;height:34px;font-size:14px}}
 </style>
+<style>
+.nu-nav-teks{display:block;font-size:10px;font-weight:700;line-height:1.1;margin-top:2px}
+#nuNavTengah{flex-direction:column;justify-content:center;align-items:center}
+body:not(.mode-admin) .nu-nav-keluar,body.mode-admin .nu-nav-masuk{display:none!important}
+.nu-nav-keluar{color:var(--merah)!important}
+@media(max-width:768px){.topbar-login-btn,.topbar-logout-btn{display:none!important}}
+</style>
 </head>
 <body>
+<div id="nuAwal" role="status">
+<style>
+#nuAwal{position:fixed;inset:0;z-index:2147483600;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;color:#fff;font-family:'Segoe UI',Roboto,Arial,sans-serif;background:radial-gradient(circle at 50% 35%,#237049,#0b2a1b 75%);transition:opacity .35s,visibility .35s}
+#nuAwal.hilang{opacity:0;visibility:hidden}
+#nuAwal .o{width:92px;height:92px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:800;color:#e3c25a;position:relative}
+#nuAwal .o:before{content:'';position:absolute;inset:0;border-radius:50%;border:3px solid rgba(227,194,90,.25);border-top-color:#e3c25a;animation:nuAw 1s linear infinite}
+#nuAwal .a{font-size:24px;color:#e3c25a;margin-top:18px;direction:rtl}
+#nuAwal h2{font-size:19px;margin:8px 0 4px;color:#fff}#nuAwal p{font-size:13px;opacity:.85}
+#nuAwal .a,#nuAwal h2,#nuAwal p{animation:nuAn .5s ease both}#nuAwal h2{animation-delay:.12s}#nuAwal p{animation-delay:.24s}
+@keyframes nuAw{to{transform:rotate(360deg)}}@keyframes nuAn{from{opacity:0;transform:translateY(12px)}}
+</style>
+<div class="o">NU</div><div class="a" lang="ar">السلام عليكم ورحمة الله وبركاته</div>
+<h2>Sugeng rawuh, Sedulur Nahdliyin</h2><p>Sistem Administrasi NU Baleharjo</p>
+</div>
+<script>
+(function(){var t=Date.now(),s=document.getElementById('nuAwal');
+function tutup(){setTimeout(function(){s.classList.add('hilang');setTimeout(function(){s.remove()},400)},Math.max(0,1200-(Date.now()-t)))}
+document.addEventListener('DOMContentLoaded',tutup);setTimeout(tutup,2500);s.onclick=function(){s.remove()};})();
+</script>
 
 <!-- LOADER -->
 <div class="loader-wrap" id="loader">
@@ -2291,9 +2317,12 @@ body:not(.mode-admin) .topbar-login-btn,body.mode-admin .topbar-logout-btn{displ
     <button type="button" class="nu-nav-btn aktif" data-page="dashboard" onclick="nuTutupSemuaMenu(); navigasi('dashboard', document.querySelector('.sidebar .nav-item[data-page=\'dashboard\']'))"><i class="fa-solid fa-house"></i><span>Beranda</span></button>
   </div>
   <button type="button" class="nu-nav-tengah" id="nuNavTengah" onclick="nuToggleSemuaMenu()" aria-label="Buka atau sembunyikan semua menu">
-    <i class="fa-solid fa-table-cells-large ico-buka"></i><i class="fa-solid fa-chevron-down ico-tutup"></i>
+    <i class="fa-solid fa-table-cells-large ico-buka"></i><i class="fa-solid fa-chevron-down ico-tutup"></i><span class="nu-nav-teks">Menu</span>
   </button>
-  <div class="nu-nav-kanan" id="nuNavKanan"></div>
+  <div class="nu-nav-kanan" id="nuNavKanan">
+    <button type="button" class="nu-nav-btn nu-nav-masuk" onclick="nuTutupSemuaMenu(); document.querySelector('.topbar-login-btn').click()"><i class="fa-solid fa-right-to-bracket"></i><span>Login</span></button>
+    <button type="button" class="nu-nav-btn nu-nav-keluar" onclick="nuTutupSemuaMenu(); konfirmasiLogout()"><i class="fa-solid fa-right-from-bracket"></i><span>Logout</span></button>
+  </div>
 </nav>
 
 <!-- MODAL LOGIN ADMIN -->
@@ -19017,20 +19046,6 @@ function nuNavBawahUpdate(pageId) {
 
 // Kanan = menu yang diizinkan untuk publik (maks. 2 pintasan)
 function nuNavBawahBangun() {
-  const wrap = document.getElementById('nuNavKanan');
-  if (!wrap) return;
-  const items = Array.from(document.querySelectorAll('.sidebar .nav-item[data-page].publik-visible'))
-    .filter(e => e.getAttribute('data-page') !== 'dashboard' && nuItemTampil(e)).slice(0, 2);
-  wrap.innerHTML = '';
-  items.forEach(el => {
-    const pg = el.getAttribute('data-page');
-    const b = document.createElement('button');
-    b.type = 'button'; b.className = 'nu-nav-btn'; b.setAttribute('data-page', pg);
-    b.innerHTML = '<i class="' + nuIkonItem(el) + '"></i><span></span>';
-    b.querySelector('span').textContent = nuLabelItem(el);
-    b.onclick = () => { nuTutupSemuaMenu(); navigasi(pg, el); };
-    wrap.appendChild(b);
-  });
   nuNavBawahUpdate(typeof _halamanAktifId !== 'undefined' ? _halamanAktifId : 'dashboard');
 }
 
