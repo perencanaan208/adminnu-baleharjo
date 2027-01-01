@@ -4417,6 +4417,7 @@ document.addEventListener('DOMContentLoaded',tutup);setTimeout(tutup,2500);s.onc
                 <th>Jenis</th>
                 <th>Keterangan</th>
                 <th style="text-align:right">Nominal</th>
+                <th style="text-align:right">Saldo</th>
                 <th>Aksi</th>
               </tr>
             </thead>
@@ -8918,9 +8919,17 @@ function renderDataKas() {
 
   nuRingkasKas(_dataKas, tahun, bulan, '');
 
+  // Saldo berjalan dihitung dari seluruh transaksi, jadi tetap benar saat difilter
+  const saldoBaris = new Map();
+  [..._dataKas].sort((a, b) => new Date(a.tanggal) - new Date(b.tanggal)).reduce((s, d) => {
+    s += d.jenis === 'MASUK' ? d.nominal : (d.jenis === 'KELUAR' ? -d.nominal : 0);
+    saldoBaris.set(d, s);
+    return s;
+  }, 0);
+
   const tbody = document.getElementById('kasBody');
   if (!filtered.length) {
-    tbody.innerHTML = `<tr class="empty-row"><td colspan="6">Tidak ada data kas ditemukan</td></tr>`;
+    tbody.innerHTML = `<tr class="empty-row"><td colspan="7">Tidak ada data kas ditemukan</td></tr>`;
     return;
   }
 
@@ -8937,6 +8946,7 @@ function renderDataKas() {
       <td style="text-align:right;font-weight:600;color:${d.jenis==='MASUK'?'var(--hijau-tua)':'var(--merah)'}">
         ${rupiah(d.nominal)}
       </td>
+      <td style="text-align:right;font-weight:700;white-space:nowrap;color:${saldoBaris.get(d)>=0?'var(--hijau-tua)':'var(--merah)'}">${rupiah(saldoBaris.get(d))}</td>
       <td style="white-space:nowrap">
         ${isAdminMode() ? `
         ${canDo('dataKas','edit') ? `<button class="btn btn-edit btn-sm" data-kasid="${d.id}" onclick="bukaEditKasById(this)"><i class="fa-solid fa-pen"></i></button>` : ''}
